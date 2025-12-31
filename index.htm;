@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Case 5.2: Cardiac MRI Scar Detection - Module 2</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary-blue: #2C5F7D;
+            --light-blue: #52B5E5;
+            --success-green: #2C5F2D;
+            --warning-yellow: #FFC107;
+            --danger-red: #DC3545;
+            --page-bg: #F8F9FA;
+            --text-dark: #212529;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: var(--text-dark); background: var(--page-bg); }
+        .header { background: linear-gradient(135deg, var(--light-blue), var(--primary-blue)); color: white; padding: 40px 20px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .header p { font-size: 1.1rem; opacity: 0.95; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+        .case-section { background: white; padding: 35px; margin: 25px 0; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .section-title { font-size: 1.8rem; color: var(--primary-blue); margin-bottom: 20px; border-bottom: 3px solid var(--light-blue); padding-bottom: 10px; }
+        .patient-card { background: linear-gradient(135deg, #E3F2FD, #BBDEFB); padding: 25px; border-radius: 10px; margin: 20px 0; border-left: 5px solid var(--primary-blue); }
+        .vital-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; }
+        .vital-box { background: white; padding: 15px; border-radius: 8px; border-left: 4px solid var(--success-green); }
+        .vital-label { font-size: 0.9rem; color: var(--text-dark); opacity: 0.8; margin-bottom: 5px; }
+        .vital-value { font-size: 1.5rem; font-weight: 700; color: var(--primary-blue); }
+        .ai-analysis { background: #FFF9E6; padding: 25px; border-radius: 10px; margin: 20px 0; border-left: 5px solid var(--warning-yellow); }
+        .finding-box { background: white; padding: 20px; margin: 15px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .finding-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .finding-title { font-size: 1.2rem; font-weight: 700; color: var(--primary-blue); }
+        .severity-badge { padding: 6px 15px; border-radius: 15px; font-size: 0.85rem; font-weight: 600; }
+        .severity-high { background: #FFCDD2; color: #C62828; }
+        .severity-moderate { background: #FFF9C4; color: #F57F17; }
+        .severity-normal { background: #C8E6C9; color: #2C5F2D; }
+        .data-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        .data-table th, .data-table td { padding: 12px; text-align: left; border: 1px solid #DDD; }
+        .data-table th { background: var(--primary-blue); color: white; font-weight: 600; }
+        .data-table tr:nth-child(even) { background: #F8F9FA; }
+        .question-box { background: #E8F5E9; padding: 25px; margin: 25px 0; border-radius: 10px; border-left: 5px solid var(--success-green); }
+        .question-title { font-size: 1.3rem; font-weight: 700; color: var(--success-green); margin-bottom: 15px; }
+        .options { margin: 20px 0; }
+        .option { 
+            background: white; 
+            padding: 20px 25px; 
+            margin: 18px 0; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+            border: 2px solid transparent; 
+            line-height: 1.8;
+            font-size: 1.05rem;
+            display: block;
+        }
+        .option:hover { border-color: var(--light-blue); background: #E3F2FD; transform: translateX(5px); transition: all 0.3s; }
+        .option input[type="radio"] { margin-right: 15px; vertical-align: middle; }
+        .btn { display: inline-block; padding: 12px 30px; background: var(--primary-blue); color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn:hover { background: #1B5A8A; transform: translateY(-2px); }
+        .feedback { display: none; padding: 25px 30px; margin: 25px 0; border-radius: 10px; font-size: 1.05rem; line-height: 1.9; }
+        .feedback.correct { background: #C8E6C9; border-left: 6px solid var(--success-green); display: block; box-shadow: 0 3px 10px rgba(44,95,45,0.2); }
+        .feedback.incorrect { background: #FFCDD2; border-left: 6px solid var(--danger-red); display: block; box-shadow: 0 3px 10px rgba(220,53,69,0.2); }
+        .expert-commentary { background: linear-gradient(135deg, #E8EAF6, #C5CAE9); padding: 25px; border-radius: 10px; margin: 25px 0; border-left: 5px solid #5C6BC0; }
+        .reference-list { background: #F5F5F5; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        .reference-list ol { margin-left: 20px; line-height: 2; }
+        .footer { background: var(--primary-blue); color: white; padding: 30px 20px; text-align: center; margin-top: 60px; }
+        @media print { .no-print { display: none; } }
+        @media (max-width: 768px) { .vital-grid { grid-template-columns: 1fr; } }
+            strong { font-weight: 700; color: var(--primary-blue); }
+</style>
+</head>
+<body>
+    <div class="header no-print">
+        <h1>📋 Case 5.2: Cardiac MRI Scar Detection</h1>
+        <p>AI-Powered Late Gadolinium Enhancement Analysis</p>
+        <p style="margin-top: 10px; font-size: 0.95rem;">Module 2: Clinical Applications | Week 5</p>
+    </div>
+
+    <div class="container">
+        <!-- PATIENT PRESENTATION -->
+        <div class="case-section">
+            <h2 class="section-title">Patient Presentation</h2>
+            <div class="patient-card">
+                <h3 style="color: var(--primary-blue); margin-bottom: 15px;">Clinical Scenario</h3>
+                <p style="line-height: 1.8; margin-bottom: 15px;">
+                    <strong>52-year-old female</strong> presents 3 months post-anterior STEMI with persistent LV dysfunction despite optimal medical therapy. 
+                    She underwent successful primary PCI to proximal LAD with drug-eluting stent. Despite revascularization and GDMT, she continues to experience 
+                    exertional dyspnea (NYHA Class II). Referred for cardiac MRI to assess viability and guide ICD decision-making.
+                </p>
+                <p><strong>Chief Complaint:</strong> "I still get short of breath walking upstairs"</p>
+            </div>
+
+            <div class="vital-grid">
+                <div class="vital-box">
+                    <div class="vital-label">Age / Gender</div>
+                    <div class="vital-value">52 / Female</div>
+                </div>
+                <div class="vital-box">
+                    <div class="vital-label">Blood Pressure</div>
+                    <div class="vital-value">128/76 mmHg</div>
+                </div>
+                <div class="vital-box">
+                    <div class="vital-label">Heart Rate</div>
+                    <div class="vital-value">72 bpm</div>
+                </div>
+                <div class="vital-box">
+                    <div class="vital-label">BMI</div>
+                    <div class="vital-value">27.3 kg/m²</div>
+                </div>
+            </div>
+
+            <h3 style="color: var(--primary-blue); margin: 25px 0 15px 0;">Medical History</h3>
+            <ul style="line-height: 2; margin-left: 25px;">
+                <li>Anterior STEMI 3 months ago (proximal LAD occlusion, successful PCI)</li>
+                <li>Hypertension (well-controlled on ACE inhibitor)</li>
+                <li>Type 2 Diabetes Mellitus (HbA1c 7.2%)</li>
+                <li>Hyperlipidemia (on high-intensity statin)</li>
+                <li>Former smoker (quit after MI)</li>
+            </ul>
+
+            <h3 style="color: var(--primary-blue); margin: 25px 0 15px 0;">Current Medications</h3>
+            <table class="data-table">
+                <tr>
+                    <th>Medication</th>
+                    <th>Dose</th>
+                    <th>Indication</th>
+                </tr>
+                <tr>
+                    <td>Aspirin</td>
+                    <td>81 mg daily</td>
+                    <td>Antiplatelet (post-MI)</td>
+                </tr>
+                <tr>
+                    <td>Ticagrelor</td>
+                    <td>90 mg BID</td>
+                    <td>Dual antiplatelet therapy</td>
+                </tr>
+                <tr>
+                    <td>Metoprolol succinate</td>
+                    <td>100 mg daily</td>
+                    <td>Beta-blocker (post-MI, HF)</td>
+                </tr>
+                <tr>
+                    <td>Lisinopril</td>
+                    <td>20 mg daily</td>
+                    <td>ACE inhibitor (HTN, HF)</td>
+                </tr>
+                <tr>
+                    <td>Atorvastatin</td>
+                    <td>80 mg daily</td>
+                    <td>High-intensity statin (post-MI)</td>
+                </tr>
+                <tr>
+                    <td>Empagliflozin</td>
+                    <td>10 mg daily</td>
+                    <td>SGLT2 inhibitor (DM, HF)</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- AI CMR ANALYSIS -->
+        <div class="case-section">
+            <h2 class="section-title">AI-Powered Cardiac MRI Analysis</h2>
+            
+            <div class="ai-analysis">
+                <h3 style="color: #F57F17; margin-bottom: 15px;">🤖 Automated LGE Analysis</h3>
+                <p style="margin-bottom: 20px;">
+                    AI algorithm performed automated segmentation, scar quantification, and transmurality assessment using 
+                    late gadolinium enhancement (LGE) sequences. Analysis completed in 3 minutes (vs 20-30 minutes manual analysis).
+                </p>
+                
+                <div class="finding-box">
+                    <div class="finding-header">
+                        <span class="finding-title">Global Scar Burden</span>
+                        <span class="severity-badge severity-high">High Risk</span>
+                    </div>
+                    <table class="data-table">
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Value</th>
+                            <th>Interpretation</th>
+                        </tr>
+                        <tr>
+                            <td><strong>Total Scar Mass</strong></td>
+                            <td><strong>32.4 grams</strong></td>
+                            <td>Significant scar burden</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Total LV Mass</strong></td>
+                            <td>142 grams</td>
+                            <td>Normal range (female)</td>
+                        </tr>
+                        <tr style="background: #FFEBEE;">
+                            <td><strong>Scar % of LV Mass</strong></td>
+                            <td><strong>22.8%</strong></td>
+                            <td><strong>⚠️ >20% = High SCD risk</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Gray Zone (Peri-infarct)</strong></td>
+                            <td>8.2 grams (5.8% LV)</td>
+                            <td>Arrhythmogenic substrate</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="finding-box">
+                    <div class="finding-header">
+                        <span class="finding-title">Scar Distribution by Territory</span>
+                        <span class="severity-badge severity-high">LAD Territory</span>
+                    </div>
+                    <table class="data-table">
+                        <tr>
+                            <th>Territory</th>
+                            <th>Scar Mass</th>
+                            <th>% of Total Scar</th>
+                            <th>Coronary</th>
+                        </tr>
+                        <tr style="background: #FFEBEE;">
+                            <td><strong>Anterior Wall</strong></td>
+                            <td><strong>14.8 g</strong></td>
+                            <td><strong>45.7%</strong></td>
+                            <td>LAD</td>
+                        </tr>
+                        <tr style="background: #FFEBEE;">
+                            <td><strong>Septal</strong></td>
+                            <td><strong>10.2 g</strong></td>
+                            <td><strong>31.5%</strong></td>
+                            <td>LAD</td>
+                        </tr>
+                        <tr style="background: #FFEBEE;">
+                            <td><strong>Apical</strong></td>
+                            <td><strong>5.6 g</strong></td>
+                            <td><strong>17.3%</strong></td>
+                            <td>LAD</td>
+                        </tr>
+                        <tr style="background: #FFF9E6;">
+                            <td><strong>Lateral Wall (Mid-wall)</strong></td>
+                            <td><strong>1.8 g</strong></td>
+                            <td><strong>5.5%</strong></td>
+                            <td>⚠️ Non-ischemic pattern</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="finding-box">
+                    <div class="finding-header">
+                        <span class="finding-title">Transmurality Analysis (17-Segment Model)</span>
+                        <span class="severity-badge severity-high">Extensive Transmural Scar</span>
+                    </div>
+                    <table class="data-table">
+                        <tr>
+                            <th>Segment</th>
+                            <th>Location</th>
+                            <th>Transmurality</th>
+                            <th>Viability</th>
+                        </tr>
+                        <tr>
+                            <td>1</td>
+                            <td>Basal Anterior</td>
+                            <td>68%</td>
+                            <td>Borderline</td>
+                        </tr>
+                        <tr style="background: #FFEBEE;">
+                            <td>2</td>
+                            <td>Basal Anteroseptal</td>
+                            <td><strong>88%</strong></td>
+                            <td><strong>Non-viable</strong></td>
+                        </tr>
+                        <tr style="background: #FFEBEE;">
+                            <td>7</td>
+                            <td>Mid Anterior</td>
+                            <td><strong>92%</strong></td>
+                            <td><strong>Non-viable</strong></td>
+                        </tr>
+                        <tr style="background: #FFEBEE;">
+                            <td>8</td>
+                            <td>Mid Anteroseptal</td>
+                            <td><strong>85%</strong></td>
+                            <td><strong>Non-viable</strong></td>
+                        </tr>
+                        <tr style="background: #FFEBEE;">
+                            <td>13</td>
+                            <td>Apical Anterior</td>
+                            <td><strong>95%</strong></td>
+                            <td><strong>Non-viable</strong></td>
+                        </tr>
+                        <tr style="background: #FFEBEE;">
+                            <td>14</td>
+                            <td>Apical Septal</td>
+                            <td><strong>90%</strong></td>
+                            <td><strong>Non-viable</strong></td>
+                        </tr>
+                        <tr style="background: #FFF9E6;">
+                            <td>12</td>
+                            <td>Mid Inferolateral (Mid-wall)</td>
+                            <td><strong>45% (mid-wall)</strong></td>
+                            <td><strong>⚠️ Non-ischemic pattern</strong></td>
+                        </tr>
+                    </table>
+                    <p style="margin-top: 15px; padding: 12px; background: #FFF3E0; border-radius: 6px;">
+                        <strong>Note:</strong> Mid-wall fibrosis in lateral segment suggests <strong>concurrent non-ischemic cardiomyopathy</strong> 
+                        (possibly stress-induced or early DCM). Not consistent with LAD territory.
+                    </p>
+                </div>
+
+                <div class="finding-box">
+                    <div class="finding-header">
+                        <span class="finding-title">Ventricular Function</span>
+                        <span class="severity-badge severity-moderate">Moderately Reduced</span>
+                    </div>
+                    <table class="data-table">
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Value</th>
+                            <th>Normal Range</th>
+                            <th>Status</th>
+                        </tr>
+                        <tr>
+                            <td><strong>LVEF</strong></td>
+                            <td><strong>34%</strong></td>
+                            <td>≥55%</td>
+                            <td style="color: #C62828;">Moderately reduced</td>
+                        </tr>
+                        <tr>
+                            <td>LVEDV index</td>
+                            <td>98 mL/m²</td>
+                            <td>65-100 mL/m²</td>
+                            <td>Upper normal</td>
+                        </tr>
+                        <tr>
+                            <td>LVESV index</td>
+                            <td>65 mL/m²</td>
+                            <td>20-40 mL/m²</td>
+                            <td style="color: #C62828;">Increased</td>
+                        </tr>
+                        <tr>
+                            <td>RVEF</td>
+                            <td>52%</td>
+                            <td>≥50%</td>
+                            <td style="color: #2C5F2D;">Normal</td>
+                        </tr>
+                        <tr>
+                            <td>LV Mass index</td>
+                            <td>68 g/m²</td>
+                            <td>43-75 g/m²</td>
+                            <td style="color: #2C5F2D;">Normal</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- INTERACTIVE QUESTION 1 -->
+        <div class="question-box">
+            <div class="question-title">📊 Question 1: Scar Burden Interpretation</div>
+            <p style="margin-bottom: 15px;">
+                The AI quantified scar burden at <strong>22.8% of LV mass</strong>. Based on current evidence, 
+                what is the most appropriate interpretation regarding ICD indication?
+            </p>
+            <div class="options">
+                <label class="option">
+                    <input type="radio" name="q1" value="a">
+                    <strong>A)</strong> Scar burden <15%, no ICD indicated based on scar alone
+                </label>
+                <label class="option">
+                    <input type="radio" name="q1" value="b">
+                    <strong>B)</strong> Scar burden 15-20%, borderline risk, consider EP study
+                </label>
+                <label class="option">
+                    <input type="radio" name="q1" value="c">
+                    <strong>C)</strong> Scar burden >20%, high SCD risk, ICD strongly indicated
+                </label>
+                <label class="option">
+                    <input type="radio" name="q1" value="d">
+                    <strong>D)</strong> Scar burden irrelevant, base decision solely on LVEF 34%
+                </label>
+            </div>
+            <button class="btn" onclick="checkAnswer('q1', 'c')">Submit Answer</button>
+            <div id="feedback-q1" class="feedback"></div>
+        </div>
+
+        <!-- INTERACTIVE QUESTION 2 -->
+        <div class="question-box">
+            <div class="question-title">🔬 Question 2: Mid-Wall Fibrosis Pattern</div>
+            <p style="margin-bottom: 15px;">
+                AI detected <strong>mid-wall fibrosis in the lateral segment (45% transmurality)</strong> - a non-ischemic pattern 
+                outside the LAD territory. What is the most likely clinical significance?
+            </p>
+            <div class="options">
+                <label class="option">
+                    <input type="radio" name="q2" value="a">
+                    <strong>A)</strong> LCX territory ischemia missed on initial angiography
+                </label>
+                <label class="option">
+                    <input type="radio" name="q2" value="b">
+                    <strong>B)</strong> Concurrent non-ischemic cardiomyopathy (stress-induced or early DCM)
+                </label>
+                <label class="option">
+                    <input type="radio" name="q2" value="c">
+                    <strong>C)</strong> MRI artifact, repeat imaging required
+                </label>
+                <label class="option">
+                    <input type="radio" name="q2" value="d">
+                    <strong>D)</strong> Normal variant, no clinical significance
+                </label>
+            </div>
+            <button class="btn" onclick="checkAnswer('q2', 'b')">Submit Answer</button>
+            <div id="feedback-q2" class="feedback"></div>
+        </div>
+
+        <!-- INTERACTIVE QUESTION 3 -->
+        <div class="question-box">
+            <div class="question-title">💊 Question 3: Management Decision</div>
+            <p style="margin-bottom: 15px;">
+                Given LVEF 34%, scar burden 22.8%, and 3 months post-MI with optimal GDMT, what is the most appropriate next step?
+            </p>
+            <div class="options">
+                <label class="option">
+                    <input type="radio" name="q3" value="a">
+                    <strong>A)</strong> Proceed immediately with ICD implantation
+                </label>
+                <label class="option">
+                    <input type="radio" name="q3" value="b">
+                    <strong>B)</strong> Life vest for 1 month, then reassess LVEF at 40 days post-MI
+                </label>
+                <label class="option">
+                    <input type="radio" name="q3" value="c">
+                    <strong>C)</strong> Continue GDMT, no device indicated
+                </label>
+                <label class="option">
+                    <input type="radio" name="q3" value="d">
+                    <strong>D)</strong> EP study first to document inducible VT
+                </label>
+            </div>
+            <button class="btn" onclick="checkAnswer('q3', 'b')">Submit Answer</button>
+            <div id="feedback-q3" class="feedback"></div>
+        </div>
+
+        <!-- EXPERT COMMENTARY -->
+        <div class="expert-commentary">
+            <h3 style="color: #5C6BC0; margin-bottom: 15px;">👨‍⚕️ Expert Commentary</h3>
+            <p style="line-height: 1.8; margin-bottom: 15px;">
+                <strong>This case beautifully illustrates the power of AI-quantified CMR scar burden for risk stratification.</strong>
+            </p>
+            <p style="line-height: 1.8; margin-bottom: 15px;">
+                <strong>Key Points:</strong>
+            </p>
+            <ol style="margin-left: 25px; line-height: 2;">
+                <li><strong>Scar Burden >20%:</strong> Multiple studies (DETERMINE-ICD, Danish cohort) show scar >20% LV mass predicts 
+                ventricular arrhythmias with hazard ratio 4-8, independent of EF. This patient's 22.8% places her at high risk.</li>
+                
+                <li><strong>Mixed Ischemic-Non-Ischemic Pattern:</strong> The mid-wall lateral fibrosis is concerning for concurrent 
+                non-ischemic cardiomyopathy (possibly stress-induced/Takotsubo component during acute MI, or early dilated cardiomyopathy). 
+                This dual pathology may worsen prognosis and require additional evaluation (genetic testing, endomyocardial biopsy consideration).</li>
+                
+                <li><strong>Timing of ICD:</strong> Although scar burden suggests high risk, guidelines require waiting 40-90 days post-MI 
+                with optimal GDMT before ICD. Life vest (wearable defibrillator) is appropriate for high-risk patients during this "waiting period."</li>
+                
+                <li><strong>Gray Zone Importance:</strong> The 8.2g of peri-infarct "gray zone" is substrate for reentrant arrhythmias. 
+                Gray zone >5g predicts ICD shocks in multiple studies.</li>
+                
+                <li><strong>AI Advantage:</strong> Manual LGE quantification is time-consuming (20-30 minutes) with high inter-observer 
+                variability (ICC 0.60-0.75). AI achieves ICC >0.95 in 3 minutes, making quantitative scar assessment practical for routine clinical use.</li>
+            </ol>
+            <p style="margin-top: 20px; padding: 15px; background: white; border-radius: 6px; border-left: 4px solid #5C6BC0;">
+                <strong>Bottom Line:</strong> Proceed with life vest now, reassess at 40+ days post-MI. If EF remains ≤35% and/or 
+                symptoms persist, proceed with ICD (likely CRT-D if QRS >150ms). Consider additional workup for non-ischemic component.
+            </p>
+        </div>
+
+        <!-- LEARNING OBJECTIVES -->
+        <div class="case-section">
+            <h2 class="section-title">Learning Objectives</h2>
+            <ul style="line-height: 2.2; margin-left: 25px;">
+                <li>✅ Understand AI-powered LGE quantification methodology and advantages over manual analysis</li>
+                <li>✅ Interpret scar burden (% LV mass) for sudden cardiac death risk stratification</li>
+                <li>✅ Recognize ischemic vs non-ischemic scar patterns on CMR</li>
+                <li>✅ Apply transmurality assessment to viability and revascularization decisions</li>
+                <li>✅ Utilize CMR data to refine ICD indications beyond EF alone</li>
+                <li>✅ Understand "gray zone" (peri-infarct) significance for arrhythmia risk</li>
+                <li>✅ Integrate CMR findings with guidelines for post-MI ICD timing</li>
+                <li>✅ Recognize mixed ischemic-non-ischemic patterns and their implications</li>
+            </ul>
+        </div>
+
+        <!-- REFERENCES -->
+        <div class="reference-list">
+            <h3 style="color: var(--primary-blue); margin-bottom: 15px;">📚 Key References</h3>
+            <ol>
+                <li>Dissom DETERMINE-ICD. Circulation. 2019;139(25):2828-2829. Scar >10.6% LV predicts VT/VF (HR 4.3).</li>
+                <li>Køber L et al. Danish Study. JACC. 2018;72(20):2378-2388. Scar >14.6% = 8-fold increased SCD risk.</li>
+                <li>Roes SD et al. Gray Zone Quantification. Circ Cardiovasc Imaging. 2009;2(3):183-190.</li>
+                <li>Bello D et al. Non-ischemic Mid-wall Fibrosis. JACC. 2011;58(17):1751-1759.</li>
+                <li>Zeppenfeld K et al. 2022 ESC VT/SCD Guidelines. Europace. 2022;24(9):1331-1376.</li>
+                <li>Suinesiaputra A et al. AI CMR Analysis. JACC Cardiovasc Imaging. 2022;15(10):1747-1761.</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="footer no-print">
+        <p style="font-size: 1.1rem; margin-bottom: 10px;"><strong>Case 5.2: Cardiac MRI Scar Detection</strong></p>
+        <p>Module 2: Clinical Applications | Cardio AI Global Leadership Program</p>
+        <p style="margin-top: 20px;">© 2024 Cardio AI Training Program</p>
+    </div>
+
+</body>
+</html>
+    <script>
+        function checkAnswer(questionId, correctAnswer) {
+            const selected = document.querySelector(`input[name="${questionId}"]:checked`);
+            const feedback = document.getElementById(`feedback-${questionId}`);
+            
+            if (!selected) {
+                alert('Please select an answer first.');
+                return;
+            }
+            
+            feedback.classList.remove('correct', 'incorrect');
+            
+            if (selected.value === correctAnswer) {
+                feedback.classList.add('correct');
+                if (questionId === 'q1') {
+                    feedback.innerHTML = `
+                        <strong>✅ Correct!</strong>
+
+                        <p style="margin-top: 25px; margin-bottom: 20px; line-height: 2.0;">
+                            Scar burden >20% LV mass is associated with high SCD risk (HR 4-8 in multiple studies).
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            DETERMINE-ICD showed scar >10.6% predicts VT/VF; Danish study found >14.6% yields 8-fold increased risk.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            This patient at 22.8% is clearly high-risk, strengthening ICD indication beyond EF alone.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            However, must still wait 40-90 days post-MI per guidelines before ICD implantation.
+                        </p>
+
+                    `;
+                } else if (questionId === 'q2') {
+                    feedback.innerHTML = `
+                        <strong>✅ Correct!</strong>
+
+                        <p style="margin-top: 25px; margin-bottom: 20px; line-height: 2.0;">
+                            Mid-wall fibrosis in a non-coronary distribution (lateral segment, 45% transmurality) is a classic pattern of <strong>non-ischemic cardiomyopathy</strong>.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            This contrasts with the transmural subendocardial pattern of ischemic scar in the LAD territory.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            Differential includes: (1) Takotsubo/stress-induced cardiomyopathy triggered by acute MI, (2) Early dilated cardiomyopathy, (3) Myocarditis (though timing makes this less likely).
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            Further workup: genetic testing, consider EMB if unclear.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            Importantly, non-ischemic component may worsen prognosis and affect management.
+                        </p>
+
+                    `;
+                } else if (questionId === 'q3') {
+                    feedback.innerHTML = `
+                        <strong>✅ Correct!</strong>
+
+                        <p style="margin-top: 25px; margin-bottom: 20px; line-height: 2.0;">
+                            Despite high-risk features (EF 34%, scar 22.8%), guidelines require 40-90 days post-MI with optimal GDMT before ICD.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            She is currently 3 months (90 days) post-MI.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            <strong>Life vest (wearable cardioverter-defibrillator)</strong> bridges the gap for very high-risk patients during the early post-MI period.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            At 40+ days, reassess: if EF ≤35%, proceed with ICD (Class I).
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            Given QRS duration and scar burden, likely CRT-D candidate.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            The high scar burden (>20%) provides strong prognostic data supporting ICD even if EF improves to 36-40% range.
+                        </p>
+
+                    `;
+                }
+            } else {
+                feedback.classList.add('incorrect');
+                feedback.innerHTML = `
+                        <strong>❌ Incorrect.</strong>
+
+                        <p style="margin-top: 25px; margin-bottom: 20px; line-height: 2.0;">
+                            Review the expert commentary and evidence.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            Key concept: Scar burden >20% = high SCD risk independent of EF.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            Mid-wall fibrosis = non-ischemic pattern.
+                        </p>
+
+                        <p style="margin-bottom: 20px; line-height: 2.0;">
+                            Post-MI ICD requires 40-90 day wait with life vest for high-risk patients.
+                        </p>
+
+                    `;
+            }
+        }
+    </script>
+</body>
+</html>
